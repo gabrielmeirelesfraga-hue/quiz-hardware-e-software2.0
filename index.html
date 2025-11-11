@@ -116,35 +116,20 @@
             user-select: none;
         }
     </style>
-
-    <!-- Firebase SDK -->
-    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
-
-    <script>
-        // Configuração Firebase (substitua pelas suas credenciais)
-        const firebaseConfig = {
-            apiKey: "SUA_API_KEY",
-            authDomain: "SEU_PROJETO.firebaseapp.com",
-            databaseURL: "https://SEU_PROJETO-default-rtdb.firebaseio.com",
-            projectId: "SEU_PROJETO",
-            storageBucket: "SEU_PROJETO.appspot.com",
-            messagingSenderId: "SEU_MESSAGING_SENDER_ID",
-            appId: "SEU_APP_ID"
-        };
-        firebase.initializeApp(firebaseConfig);
-        const database = firebase.database();
-    </script>
+    <!-- Firebase -->
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
 </head>
 
 <body>
     <div class="quiz-container">
+        <!-- Engrenagem para abrir respostas -->
         <div id="engrenagem" title="Clique para ver respostas">⚙️</div>
 
+        <!-- TELA INICIAL -->
         <div id="tela-inicial">
             <h1>Quiz: Hardware e Software 💻</h1>
-            <p>Este quiz serve para testar seus conhecimentos sobre hardware e software, sua história e conceitos
-                importantes.<br>
+            <p>Este quiz serve para testar seus conhecimentos sobre hardware e software, sua história e conceitos importantes.<br>
                 Você tem <strong>uma única tentativa</strong> para completá-lo.</p>
             <input type="text" id="nomeUsuario" placeholder="Digite seu nome">
             <input type="text" id="serieUsuario" placeholder="Digite sua série">
@@ -153,11 +138,13 @@
             <p class="obs">OBS: Se o seu desempenho for muito bom, você ganhará um brinde 🎁!</p>
         </div>
 
+        <!-- QUIZ -->
         <div id="tela-quiz" style="display: none;">
             <h2 id="pergunta"></h2>
             <div id="opcoes"></div>
         </div>
 
+        <!-- RESULTADO FINAL -->
         <div id="tela-final" style="display: none;">
             <h2 id="titulo-final">
                 Fim do Quiz!
@@ -166,6 +153,7 @@
             <p id="resultado"></p>
             <button class="btn" onclick="reiniciarQuiz()">Tentar Novamente</button>
 
+            <!-- Container de respostas -->
             <div id="resposta-container">
                 <input type="text" id="senhaRespostas" placeholder="Qual a senha?">
                 <button class="btn" onclick="mostrarRespostas()">Ver Respostas</button>
@@ -176,6 +164,7 @@
             <h3>Ranking:</h3>
             <ul id="ranking"></ul>
 
+            <!-- Gerenciar Ranking oculto -->
             <div id="gerenciar-ranking">
                 <h4>Remover jogador do ranking</h4>
                 <input type="text" id="palavraChave" placeholder="Palavra-chave">
@@ -186,7 +175,20 @@
     </div>
 
     <script>
-        // 50 perguntas sobre Hardware e Software
+        // Config Firebase
+        const firebaseConfig = {
+            apiKey: "SUA_API_KEY",
+            authDomain: "SEU_DOMINIO.firebaseapp.com",
+            databaseURL: "https://SEU_DOMINIO-default-rtdb.firebaseio.com",
+            projectId: "SEU_PROJECT_ID",
+            storageBucket: "SEU_BUCKET.appspot.com",
+            messagingSenderId: "SEU_MESSAGING_ID",
+            appId: "SEU_APP_ID"
+        };
+        firebase.initializeApp(firebaseConfig);
+        const database = firebase.database();
+
+        // 50 perguntas
         const todasPerguntas = [
             { pergunta: "Em que ano foi lançado o primeiro processador Intel 4004?", opcoes: ["1965", "1971", "1980", "1995"], resposta: "1971" },
             { pergunta: "Qual empresa criou o sistema operacional Windows?", opcoes: ["Apple", "IBM", "Microsoft", "Google"], resposta: "Microsoft" },
@@ -243,7 +245,7 @@
             { pergunta: "O que é um sistema operacional de tempo real?", opcoes: ["Sistema com resposta imediata a eventos", "Windows", "Linux", "MacOS"], resposta: "Sistema com resposta imediata a eventos" },
             { pergunta: "O que significa BIOS POST?", opcoes: ["Power-On Self-Test", "Basic Input Output System", "Primary Operating System Test", "Preboot Output System Test"], resposta: "Power-On Self-Test" },
             { pergunta: "O que é RAID em armazenamento?", opcoes: ["Conjunto de discos para redundância", "Placa de vídeo", "Memória RAM", "Sistema operacional"], resposta: "Conjunto de discos para redundância" },
-            { pergunta: "O que é um snapshot em virtualização?", opcoes: ["Imagem do estado atual da máquina virtual", "Memória RAM", "HD", "Processador"], resposta: "Imagem do estado atual da máquina virtual" },
+            { pergunta: "O que é um snapshot em virtualização?", opcoes: ["Imagem do estado atual da máquina virtual", "Memória RAM", "HD", "Processador"], resposta: "Imagem do estado atual da máquina virtual" }
         ];
 
         let perguntas = [], indice = 0, pontos = 0, tempoInicio = 0;
@@ -301,36 +303,19 @@
             const tempoFim = Date.now();
             const tempoGasto = Math.floor((tempoFim - tempoInicio) / 1000);
             document.getElementById("resultado").innerText = `Você acertou ${pontos} de ${perguntas.length} perguntas. Tempo: ${tempoGasto}s`;
-            salvarRanking(tempoGasto);
-            atualizarRanking();
-            document.getElementById("gerenciar-ranking").style.display = "none";
-            document.getElementById("resposta-container").style.display = "none";
+            salvarRankingFirebase(tempoGasto);
         }
 
-        function salvarRanking(tempoGasto) {
+        function salvarRankingFirebase(tempoGasto) {
             const nome = document.getElementById("nomeUsuario").value.trim();
             const serie = document.getElementById("serieUsuario").value.trim();
-            let ranking = JSON.parse(localStorage.getItem("rankingQuiz")) || [];
-            ranking.push({ nome, serie, pontos, tempo: tempoGasto });
-            localStorage.setItem("rankingQuiz", JSON.stringify(ranking));
-
-            // Salvar no Firebase
             const novoRef = database.ref('ranking').push();
-            novoRef.set({ nome, serie, pontos, tempo: tempoGasto });
+            novoRef.set({ nome, serie, pontos, tempo: tempoGasto }, () => { atualizarRanking(); });
         }
 
         function atualizarRanking() {
             const lista = document.getElementById("ranking");
             lista.innerHTML = "";
-
-            let ranking = JSON.parse(localStorage.getItem("rankingQuiz")) || [];
-            ranking.sort((a, b) => b.pontos - a.pontos);
-            ranking.forEach((j, i) => {
-                const li = document.createElement("li");
-                li.innerText = `${i + 1}. ${j.nome} (Série ${j.serie}) → ${j.pontos} pontos → Tempo: ${j.tempo}s`;
-                lista.appendChild(li);
-            });
-
             database.ref('ranking').once('value').then(snapshot => {
                 const dados = snapshot.val();
                 if (!dados) return;
@@ -338,7 +323,7 @@
                 firebaseRanking.sort((a, b) => b.pontos - a.pontos);
                 firebaseRanking.forEach((j, i) => {
                     const li = document.createElement("li");
-                    li.innerText = `(Online) ${i + 1}. ${j.nome} (Série ${j.serie}) → ${j.pontos} pontos → Tempo: ${j.tempo}s`;
+                    li.innerText = `${i + 1}. ${j.nome} (Série ${j.serie}) → ${j.pontos} pontos → Tempo: ${j.tempo}s`;
                     lista.appendChild(li);
                 });
             });
@@ -376,13 +361,21 @@
             const nomeRemover = document.getElementById("nomeRemover").value.trim();
             if (chave !== "Excluido") { alert("Palavra-chave incorreta!"); return; }
             if (!nomeRemover) { alert("Digite o nome do jogador para remover."); return; }
-            let ranking = JSON.parse(localStorage.getItem("rankingQuiz")) || [];
-            if (nomeRemover.toLowerCase() === "todos") { ranking = []; alert("Todos os jogadores foram removidos!"); }
-            else { ranking = ranking.filter(j => j.nome !== nomeRemover); alert(`Jogador ${nomeRemover} removido.`); }
-            localStorage.setItem("rankingQuiz", JSON.stringify(ranking));
-            atualizarRanking();
-            document.getElementById("palavraChave").value = "";
-            document.getElementById("nomeRemover").value = "";
+            database.ref('ranking').once('value').then(snapshot => {
+                let dados = snapshot.val() || {};
+                if (nomeRemover.toLowerCase() === "todos") {
+                    database.ref('ranking').remove();
+                    alert("Todos os jogadores foram removidos!");
+                } else {
+                    Object.keys(dados).forEach(key => {
+                        if (dados[key].nome === nomeRemover) database.ref('ranking/' + key).remove();
+                    });
+                    alert(`Jogador ${nomeRemover} removido.`);
+                }
+                atualizarRanking();
+                document.getElementById("palavraChave").value = "";
+                document.getElementById("nomeRemover").value = "";
+            });
         }
 
         document.getElementById("emoji-confete").onclick = function () {
@@ -398,6 +391,4 @@
         window.onload = atualizarRanking;
     </script>
 </body>
-
 </html>
-
